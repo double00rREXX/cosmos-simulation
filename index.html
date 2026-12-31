@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Solar System</title>
+<meta name="claude:search" content="An interactive history of the universe and the solar system. A narrated story runs from the Big Bang to the birth of Earth, then hands you a planet collision to run yourself. Every world has a time machine slider, from molten Earth and Pangaea to the red giant Sun, and a first-person drop in a spacesuit down to whatever stops you. Or fall into a black hole. Space simulator, planet collision sandbox, planetarium.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#fff;--soft:rgba(235,235,245,.62);--line:rgba(255,255,255,.12);--glass:rgba(44,44,48,.46);--blue:#0a84ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2)}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:transform .2s}
+.round:active{transform:scale(.92)}
+.round svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#gl,#poster{position:absolute;inset:0;width:100%;height:100%}
+#gl{touch-action:none;cursor:grab;display:block}
+#poster{background:#000 center/cover no-repeat;opacity:0;transition:opacity .8s;pointer-events:none}
+#poster.on{opacity:1;animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.07)}}
+#tags span{position:absolute;left:0;top:0;font-size:13px;color:rgba(255,255,255,.8);text-shadow:0 0 4px #000;pointer-events:none;white-space:nowrap}
+header{position:absolute;top:0;left:0;right:0;padding:18px 20px 60px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+header>*{pointer-events:auto}
+h1{font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.02em;margin:0}
+#sub{white-space:nowrap;margin:6px 0 0;color:var(--soft);font-size:16px;font-variant-numeric:tabular-nums}
+header nav{display:flex;gap:10px;flex:none}header .round{flex:none}
+#title{white-space:nowrap}#title.long{font-size:clamp(24px,7.2vw,40px);line-height:44px}
+</style>
+<canvas id="gl" role="img" aria-label="Earth from space"></canvas>
+<div id="poster"></div>
+<div id="tags" aria-hidden="true"></div><div class="ref" id="ref" hidden><em></em></div>
+<header><div><h1 id="title">Earth</h1><p id="sub"></p></div>
+<nav aria-label="Tools">
+<button class="glass round" id="bSound" aria-label="Guide" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+<button class="glass round" id="bMap" aria-label="Map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-24 12 12)"/></svg></button>
+<button class="glass round" id="bInfo" aria-label="Facts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
+</nav></header>
+<style>
+#bSound .w{display:none}#bSound[aria-pressed=true] .w{display:inline}#bSound[aria-pressed=true] .x{display:none}
+footer{position:absolute;left:0;right:0;bottom:0;padding:60px 0 max(14px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.6));pointer-events:none}
+footer>*{pointer-events:auto}
+#cap{margin:0 auto 16px;padding:0 24px;max-width:620px;text-align:center;font-size:20px;line-height:1.3;font-weight:500;min-height:52px;display:grid;align-items:end;text-wrap:balance;text-shadow:0 1px 8px #000,0 0 2px #000;pointer-events:none}
+#fall{display:block;margin:0 auto 18px;height:50px;padding:0 34px;border-radius:25px;background:#fff;color:#000;font-weight:600}
+#fall:active,.cap:active{opacity:.8}
+#duo{display:flex;justify-content:center;gap:10px;margin:0 0 16px;padding:0 16px}#duo[hidden]{display:none}
+@media(max-width:350px){.cap{padding:0 13px!important}}
+.cap{height:44px;padding:0 20px;border-radius:22px;font-weight:600;font-size:16px;white-space:nowrap}#bDown{background:#fff;color:#000}
+#tm{max-width:620px;margin:auto;padding:0 24px;text-align:center}
+#tmT b{display:block;font-size:22px;letter-spacing:-.01em}#tmT span{color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums}
+#tmR{position:relative;margin:8px 0 12px}#dots{position:absolute;left:14px;right:14px;top:50%}#dots i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff}
+#tmS{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;position:relative;display:block;cursor:pointer}
+#tmS::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.35)}#tmS::-moz-range-track{height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+#tmS::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-12.5px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}#tmS::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.time #pick,.time #duo,.time header nav,.time #sub{display:none}
+.ref{position:absolute;left:0;top:0;border:1.5px dashed rgba(255,255,255,.65);border-radius:50%;pointer-events:none}.ref em{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);font:600 13px/1.2 inherit;font-style:normal;font-size:13px;white-space:nowrap;text-shadow:0 0 4px #000,0 0 8px #000}
+#pick{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 calc(50% - 36px);scroll-behavior:smooth}
+#pick::-webkit-scrollbar{display:none}
+#pick button{flex:none;width:72px;padding:4px 0 6px;font-size:12px;color:var(--soft);transition:color .25s}
+#pick i{display:block;width:60px;height:60px;margin:0 auto 2px;background:center/contain no-repeat;mix-blend-mode:screen;transform:scale(.72);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#pick button[aria-current=true]{color:#fff;font-weight:600}#pick button[aria-current=true] i{transform:scale(1)}
+#wait{position:absolute;left:50%;top:46%;width:28px;height:28px;margin:-14px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+</style>
+<div id="wait" hidden></div>
+<footer><p id="cap" aria-live="polite"></p><button id="fall" hidden>Fall In</button><div id="duo"><button class="cap" id="bDown">Go Down There</button><button class="cap glass" id="bTime">Time Machine</button></div><div id="pick" role="group" aria-label="Choose a world"></div>
+<div id="tm" hidden><div id="tmT"><b></b><span></span></div><div id="tmR"><div id="dots" aria-hidden="true"></div><input type="range" id="tmS" min="0" max="1" step="0.001" aria-label="Time"></div><button class="cap glass" id="tmX">Done</button></div></footer>
+<style>
+#dim{position:absolute;inset:0;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .35s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;max-height:82%;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px max(22px,env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s .42s;background:rgba(28,28,30,.82)}
+.open .sheet.up{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.32,.72,0,1)}
+.open #dim{opacity:1;pointer-events:auto}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(235,235,245,.3);margin:0 auto 10px}
+.sheet h2{font-size:22px;letter-spacing:-.01em;margin:0}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 14px}
+.x{width:30px;height:30px;border-radius:50%;background:rgba(120,120,128,.32);display:grid;place-items:center;position:relative}
+.x::after{content:"";position:absolute;inset:-7px}
+.x svg{width:13px;height:13px;stroke:var(--soft);stroke-width:3;stroke-linecap:round}
+.list{background:rgba(118,118,128,.2);border-radius:12px;padding:0 16px;margin:0 0 16px}
+.list>*{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:46px;padding:10px 0;border-top:.5px solid var(--line)}
+.list>*:first-child{border-top:0}
+.list span:last-child{color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.36);margin:0;position:relative;cursor:pointer;transition:background .25s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s}
+.sw:checked{background:#30d158}.sw:checked::after{transform:translateX(20px)}
+.foot{font-size:13px;color:var(--soft);margin:0 16px 4px;line-height:1.4}
+</style>
+<div id="dim"></div>
+<section class="sheet glass" id="info" role="dialog" aria-label="Facts"><div class="grab"></div><div class="top"><h2 id="iName"></h2><button class="x" aria-label="Close"><svg viewBox="0 0 14 14"><path d="m2 2 10 10m0-10L2 12"/></svg></button></div>
+<div class="list" id="facts"></div>
+<div class="list"><label for="fast"><span style="color:inherit;text-align:left">Speed Up Time</span><input class="sw" type="checkbox" id="fast"></label></div>
+<p class="foot">Positions, rotation and sunlight are calculated for this moment. Neptune's color is adjusted to match 2024 research. Moon counts as of December 2026. Maps by Solar System Scope, CC BY 4.0. Stars by NASA's Scientific Visualization Studio. Voice by Kokoro. Pangaea and other past continents are rebuilt from published plate reconstructions (Matthews 2016 and PALEOMAP, CC BY). Other views of the past and future are illustrations. In the collision lab, gravity, pressure and rock vapor are simulated with thousands of particles, so results are approximate.</p></section>
+<style>
+#map{position:absolute;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#map.on{opacity:1;visibility:visible;transition:opacity .4s}
+#map>svg{position:absolute;inset:0;width:100%;height:100%}
+#map>svg text{fill:rgba(255,255,255,.85);font-size:13px;text-anchor:middle}
+#map .b{cursor:pointer}
+#map header h1{font-size:34px}
+#hole{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .5s}
+#hole.on{opacity:1;pointer-events:auto}
+</style>
+<section id="map" role="dialog" aria-label="Map of the solar system"><svg></svg><header><div><h1>Right Now</h1><p id="mapSub" style="margin:6px 0 0;color:var(--soft);font-size:16px"></p></div><button class="glass round" id="mapX" aria-label="Close map"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header></section>
+
+<script src="astronomy.js"></script>
+<script id="fs" type="x-shader">#version 300 es
+precision highp float;precision highp int;
+uniform vec2 res,off;uniform mat3 cam,B;uniform vec3 ro,L;uniform float tanH,flat_,time,vis,sunR,atm,gain;uniform vec3 beta,tone;uniform float sat,stars;uniform int kind,rings,nm;uniform vec4 mo[4];uniform vec3 mc[4];
+uniform sampler2D A,A2,sky,ringT,P1,P2,P3;out vec4 O;
+// time machine: 0 = the world as it is today
+uniform float era,eLava,eIce,eBare,eCloud,eSea,eWet,eCr,eRing,eSw,eNeb,eShell,eGran;uniform vec4 eW,eHz;uniform float eW3;uniform vec3 eA,eB,lc,eTint,eGlow;
+const float PI=3.14159265;
+float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){return ns(p)*.5+ns(p*2.1+3.)*.26+ns(p*4.3+9.)*.14+ns(p*9.+1.)*.1;}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec2 ll(vec3 n){return vec2(.5+atan(n.y,n.x)/(2.*PI),.5-asin(clamp(n.z,-1.,1.))/PI);}
+float lod(sampler2D t,float w){return max(0.,log2(float(textureSize(t,0).x)/(2.*PI)*w));}
+vec2 sph(vec3 o,vec3 d,float r){float a=dot(d,d),b=dot(o,d),c=dot(o,o)-r*r,h=b*b-a*c;if(h<0.)return vec2(1e9,-1e9);h=sqrt(h);return vec2(-b-h,-b+h)/a;}
+vec3 crater(vec3 b,float s,float seed){vec3 p=b*s,i=floor(p-.5),o=vec3(0);for(int k=0;k<8;k++){vec3 c=i+vec3(k&1,(k>>1)&1,(k>>2)&1);float h=h1(c+seed);if(h<.45)continue;vec3 q=c+.5+(vec3(h1(c+seed+3.1),h1(c+seed+7.7),h1(c+seed+1.9))-.5)*.5;vec3 e=normalize(q);q=e*s*mix(1.,length(q)/s,.0);if(abs(length(c+.5)-s)>.9)continue;vec3 d=p-q;float R=.16+.34*h*h1(c+seed+5.),x=length(d)/R;if(x<1.5)o+=d/(R*x+1e-4)*(x<1.?1.1*x*x*smoothstep(1.06,.9,x):-.55*smoothstep(1.5,1.,x));}return o;}
+float marsLand(vec3 b,float g){float la=asin(b.z)*57.2958,lo=atan(b.y,b.x)*57.2958;float B[13]=float[13](4.,2.,28.,38.,20.,24.,40.,36.,14.,16.,6.,4.,4.);float x=(lo+180.)/30.;int i=int(clamp(floor(x),0.,11.));float e=mix(B[i],B[i+1],smoothstep(0.,1.,x-float(i)))+(g-.5)*26.;
+float d=(la-e)/7.;vec2 he=vec2((lo-70.)*cos(la*.01745)/19.,(la+42.)/12.),ar=vec2((lo+43.)*cos(la*.01745)/8.,(la+50.)/8.),el=vec2((lo-147.)*cos(la*.01745)/13.,(la-25.)/13.);d=max(d,max((1.-length(he))*3.,(1.-length(ar))*3.));d=min(d,(length(el)-1.)*4.);return 1.-smoothstep(-.12,.12,d);}
+vec3 eraBody(vec3 b,vec3 n,vec3 l,vec3 v,vec2 u,float w,vec3 a){float g=fb(b*2.3+fb(b*4.1)*1.3),g2=fb(b*11.+3.),m0=dot(n,l),mu=max(dot(n,v),0.);
+vec3 nn=n;if(eCr>.01){vec3 c=crater(b,5.,1.)+crater(b,11.,9.)*.8+crater(b,24.,21.)*.6;nn=normalize(n-(c-n*dot(c,n))*.55*eCr);}
+vec3 gr=eW.x*mix(eA,eB,clamp(g*.8+g2*.55-.25,0.,1.));float ld=eW.x*smoothstep(eSea-.015,eSea+.015,g+.12*g2);
+if(eW.y>0.){gr+=eW.y*a;ld+=eW.y*(kind==2?smoothstep(.1,.5,textureLod(A2,u,lod(A2,w)).b):eWet>0.?marsLand(b,g):1.);}
+if(eW.z>0.){vec3 t=lin(textureLod(P1,u,lod(P1,w)).rgb);gr+=eW.z*t;ld+=eW.z*smoothstep(.002,.012,max(t.r,t.g));}
+if(eW.w>0.){vec3 t=lin(textureLod(P2,u,lod(P2,w)).rgb);gr+=eW.w*t;ld+=eW.w*smoothstep(.002,.012,max(t.r,t.g));}
+if(eW3>0.){vec3 t=lin(textureLod(P3,u,lod(P3,w)).rgb);gr+=eW3*t;ld+=eW3*smoothstep(.002,.012,max(t.r,t.g));}
+gr=mix(gr,dot(gr,vec3(.35,.5,.15))*vec3(1.35,.95,.66),eBare)*gain;float ndl=max(dot(nn,l),0.)*smoothstep(-.03,.07,m0);
+vec3 bed=mix(vec3(.30,.24,.17),vec3(.62,.58,.50),g2);float wt=(1.-ld)*smoothstep(1.-eWet-.06,1.-eWet+.06,g2*.7+g*.3+eWet*.02);if(eWet>.99)wt=1.-ld;gr=mix(gr,bed*.55,(1.-ld)*(1.-wt)*step(.001,eWet));
+vec3 h=normalize(l+v);vec3 sea=vec3(.010,.034,.075)*max(m0,0.)*1.5+vec3(1.,.93,.8)*(pow(max(dot(n,h),0.),70.)*.16+pow(max(dot(n,h),0.),16.)*.045);vec3 c=mix(gr*ndl*1.35,sea,wt);
+float ic=smoothstep(eIce-.05,eIce+.05,abs(b.z)+(g-.5)*.34);c=mix(c,vec3(.80,.86,.92)*(.78+.3*g2)*max(m0,0.),ic);
+if(eCloud>0.){float cl;if(kind==2){cl=smoothstep(.06,.95,textureLod(A2,u,lod(A2,w)).r)*min(1.,eCloud*1.6);cl=max(cl,smoothstep(1.02-eCloud*.62,1.25-eCloud*.62,fb(b*vec3(3.,3.,6.)+fb(b*6.)*1.4)+.22)*step(.6,eCloud));}else cl=smoothstep(.86-eCloud*.6,1.02-eCloud*.6,fb(b*vec3(3.,3.,6.)+fb(b*6.+time*.004)*1.4));c=mix(c,vec3(.90)*max(m0+.02,0.),cl*.92);}
+c=mix(c,eHz.rgb*max(m0+.05,0.),eHz.a*(.55+.45*(1.-mu)));c*=lc;
+if(eLava>0.){float cr=pow(1.-abs(2.*ns(b*5.+g*3.)-1.),6.)+.6*pow(1.-abs(2.*ns(b*13.+g2*2.)-1.),8.);c+=mix(vec3(.8,.07,.01),vec3(1.,.46,.08),g)*(cr*1.3*smoothstep(0.,.5,eLava)+smoothstep(.45,1.,eLava)*(.03+1.5*g*g)*.8)*smoothstep(0.,.1,eLava);}
+return c+eGlow*(.35+dot(a,vec3(.6)))*(.5+.5*mu);}
+vec4 ringAt(float r,float w){
+if(rings==3){float x=(r-1.35)/.75;if(x<0.||x>1.)return vec4(0);float z=.35+.65*ns(vec3(r*60.,3.,1.))*(.5+ns(vec3(r*240.,7.,2.)));return vec4(vec3(.36,.24,.17),eRing*z*.62*smoothstep(0.,.08,x)*smoothstep(1.,.75,x));}
+if(rings==1){if(r<1.236||r>2.327)return vec4(0);vec4 c=textureLod(ringT,vec2((r-1.236)/1.091,.5),max(0.,log2(2048./1.091*w)));return vec4(lin(c.rgb),c.a*eRing);}
+if(rings==2){float s=0.;float R[9]=float[9](1.637,1.652,1.666,1.750,1.786,1.834,1.863,1.900,2.002);for(int i=0;i<9;i++){float q=i==8?.0022:.0006,g=max(q,w*.7),d=(r-R[i])/g;s+=exp(-d*d)*q/g*(i==8?.9:.7);}return vec4(vec3(.20),min(s,1.)*eRing);}
+return vec4(0);}
+void main(){
+vec2 p=(gl_FragCoord.xy*2.-res)/res.y-off;float pix=2.*tanH/res.y;
+vec3 rd=normalize(cam*vec3(p*tanH,1.));
+float cs=dot(rd,L);
+vec3 sd=vec3(length(rd.xy),atan(rd.y,rd.x),rd.z);vec2 su=vec2(.5-sd.y/(2.*PI),.5-asin(clamp(rd.z,-1.,1.))/PI);
+vec3 st=lin(textureLod(sky,su,lod(sky,pix)).rgb);vec3 col=st*1.5*stars;float block=0.;
+vec3 o=ro*B,d=rd*B,l=L*B;vec3 k=vec3(1.,1.,1./(1.-flat_));
+vec3 oe=o*k,de=d*k;vec2 h=sph(oe,de,1.);float t=h.x>0.&&h.x<1e8?h.x:1e9;
+// moons behind or in front
+vec3 mcol=vec3(0);float mt=1e9;for(int i=0;i<nm;i++){vec2 q=sph(o-mo[i].xyz,d,max(mo[i].w,length(mo[i].xyz-o)*pix*.9));if(q.x>0.&&q.x<mt){mt=q.x;vec3 n=normalize(o+d*q.x-mo[i].xyz);float sh=1.;vec2 e=sph(mo[i].xyz*k,l*k,1.);if(e.y>0.&&e.x<1e8)sh=.02;mcol=mc[i]*(max(dot(n,l),0.)*1.1+.004)*sh;}}
+vec3 body=vec3(0);float hit=0.;
+if(t<1e8&&vis>0.){hit=1.;vec3 q=oe+de*t,n=normalize(q*k),v=-normalize(d);float mu=max(dot(n,v),0.),m0=dot(n,l);vec2 u=ll(normalize(q));float w=t*pix/max(mu,.12);
+if(kind==0){vec3 fl=vec3(fb(q*7.+time*.03),fb(q*7.+5.-time*.025),0.)-.5;vec2 uu=u+fl.xy*.006;float lum=dot(lin(textureLod(A,uu,lod(A,w)).rgb),vec3(.5,.4,.1));
+float gr=mix(ns(q*150.+time*.25)*.6+ns(q*70.-time*.1)*.4,fb(q*3.2+fb(q*2.+time*.02)*1.6+time*.03)*1.25,eGran);lum=lum*(.55+.8*gr);float ld=.28+.72*pow(mu,.7);
+body=mix(vec3(.80,.13,.01),vec3(1.,.55,.14),smoothstep(.03,.7,lum))*(.16+1.15*lum)*ld;body+=vec3(1.,.28,.04)*pow(1.-mu,5.)*.7;body*=eTint;}
+else{vec3 a=lin(textureLod(A,u,lod(A,w)).rgb);a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,sat)*tone;float sh=1.;
+for(int i=0;i<nm;i++){vec3 r=mo[i].xyz-o-d*t;float al=dot(r,l);if(al>0.){float ds=length(r-l*al);sh*=mix(1.,smoothstep(mo[i].w*.8,mo[i].w*1.2,ds),.97);}}
+if(rings>0&&abs(l.z)>.001){vec3 P=o+d*t;float tr=-P.z/l.z;if(tr>0.)sh*=1.-.88*ringAt(length((P+l*tr).xy),.004).a*(rings==1?1.:.3);}
+if(kind==1){float e=max(1.2/float(textureSize(A,0).x),w/6.);vec2 ex=vec2(e,0.);float lo=lod(A,w)+.3;float gx=textureLod(A,u+ex,lo).g-textureLod(A,u-ex,lo).g,gy=textureLod(A,u+ex.yx*2.,lo).g-textureLod(A,u-ex.yx*2.,lo).g;
+vec3 ea=normalize(vec3(-n.y,n.x,1e-5)),no=cross(n,ea);vec3 nb=normalize(n-(ea*gx-no*gy)*.85);float mb=max(dot(nb,l),0.)*smoothstep(-.02,.06,m0);
+body=a*gain*mb*2./(max(m0,.0)+mu+.12)*sh;}
+else if(kind==2){vec3 g=textureLod(A2,u,lod(A2,w)).rgb;vec2 so=vec2(dot(l,normalize(vec3(-n.y,n.x,0.))),-l.z+n.z*m0)*.0014;float cl=smoothstep(.06,.95,g.r),cs2=smoothstep(.1,.95,textureLod(A2,u+so,lod(A2,w)+.7).r);
+float day=smoothstep(-.06,.18,m0);a=mix(a,vec3(.010,.032,.075)+a*vec3(.10,.16,.20),1.-smoothstep(.1,.5,g.b));
+vec3 hv=normalize(l+v);float oc=(1.-smoothstep(.1,.5,g.b))*(1.-cl);float sp=pow(max(dot(n,hv),0.),70.)*.16+pow(max(dot(n,hv),0.),16.)*.045;
+vec3 sun=mix(vec3(1.,.45,.2),vec3(1.),smoothstep(.0,.35,m0));
+vec3 gd=a*gain*max(m0,0.)*(1.-.55*cs2)+oc*sp*vec3(1.,.93,.8);vec3 c2=vec3(.93)*pow(max(m0+.03,0.),.85)*1.05;
+body=mix(gd,c2,cl*.92)*sun*day*sh;float ng=1.-smoothstep(-.18,.04,m0);
+body+=lin(vec3(g.g))*vec3(1.,.66,.32)*2.6*ng*(1.-cl*.75)+(a*.0012+cl*.0010);}
+else{float mm=smoothstep(-.03,.12,m0)*pow(max(m0,0.),.92)*pow(max(mu,.03),.22);body=a*gain*mm*sh;}
+if(era>0.)body=mix(body,eraBody(normalize(q),n,l,v,u,w,a)*sh,era);}}
+// thin air
+if(atm>0.&&vis>0.){float H=atm,R=1.+9.*H;vec2 s=sph(oe,de,R);if(s.y>0.&&s.x<1e8){float a=max(s.x,0.),b=min(s.y,t),ds=(b-a)/14.;vec3 acc=vec3(0);float od=0.;
+if(ds>0.){for(int i=0;i<14;i++){vec3 q=oe+de*(a+(float(i)+.5)*ds);float r=length(q),den=exp(-max(r-1.,0.)/H)*ds/H,c=dot(q/r,normalize(l*k));od+=den;vec3 tint=exp(-beta*1.6*exp(-max(c+.04,0.)*7.));acc+=beta*den*tint*smoothstep(-.16,.14,c)*exp(-beta*od*.05);}
+float ph=.75*(1.+cs*cs);float g=kind==3?.028:.05;acc*=ph*g;body=body*exp(-beta*od*.02)+acc;hit=max(hit,min(1.,max(acc.r,max(acc.g,acc.b))));}}}
+vec4 rg=vec4(0);float rt=1e9;
+if(rings>0&&vis>0.){rt=-o.z/d.z;if(rt>0.){vec3 P=o+d*rt;float r=length(P.xy);rg=ringAt(r,rt*pix/max(abs(d.z),.05));if(rg.a>0.){bool lit=sign(l.z)==sign(o.z);
+vec3 c=lit?rg.rgb*1.75*(.35+.65*smoothstep(0.,.2,abs(l.z))+.25):rg.rgb*(.10+1.1*rg.a*(1.-rg.a));
+float al=dot(P*k,l*k);if(al<0.){vec3 le=normalize(l*k),Pe=P*k;float dd=length(Pe-le*dot(Pe,le));c*=smoothstep(.985,1.02,dd)*.99+.01;}rg.rgb=c;}}else rt=1e9;}
+if(rt<1e8&&rt>t){col=mix(col,rg.rgb,rg.a*vis);block=max(block,rg.a*vis);rg.a=0.;}
+if(mt<1e8&&mt>t){col=mix(col,mcol,vis);block=max(block,vis);}
+if(hit>0.){float cover=t<1e8?1.:hit*.8;col=mix(col,vec3(0),cover*vis)+body*vis;block=max(block,cover*vis);}
+if(mt<t){col=mix(col,mcol,vis);block=max(block,vis);}
+if(rg.a>0.){col=mix(col,rg.rgb,rg.a*vis);block=max(block,rg.a*vis);}
+if(kind==0){float im=length(cross(oe,normalize(de)));if(dot(ro,rd)<0.&&im>1.){vec3 cp=normalize(oe+de*(-dot(oe,de)/dot(de,de)));float x=im-1.;float strk=.55+.9*pow(fb(cp*3.5+vec3(0.,0.,time*.01)),1.5)*1.6;
+float pr=smoothstep(.62,.8,fb(cp*9.+time*.006))*exp(-x*26.);col+=vis*eTint*(vec3(1.,.46,.16)*(.34*exp(-x*9.)+.06*exp(-x*2.2)*strk)+vec3(1.,.22,.06)*pr*1.5);}
+if(eNeb>0.||eShell>0.){float x=max(im-1.,0.);vec3 z=rd*2.4;float d1=fb(z+fb(z*2.+time*.01)*1.8),d2=fb(z*3.+d1*2.);col+=eNeb*vis*vec3(1.,.42,.14)*exp(-x*.9)*(.25+1.6*d1*d1);float du=smoothstep(.38,.70,d1*.75+d2*.35);col=mix(col,vec3(.075,.036,.018)*(.4+2.2*exp(-x*1.6)),eNeb*du*(t<1e8?.55:.92));
+float y=x/(9.+5.*(d1-.5));vec3 sh=vec3(.10,.55,.62)*exp(-pow((y-.62)*4.,2.))+vec3(.85,.22,.16)*exp(-pow((y-1.02)*5.5,2.))*1.2+vec3(.25,.45,.8)*.28*exp(-y*3.);col+=eShell*vis*sh*(.25+1.3*d2)*step(1e8,t);}}
+else{float an=acos(clamp(cs,-1.,1.));float disc=1.-smoothstep(sunR,sunR+pix*1.5,an);float gl=(disc*18.+.0011/(an*an+.0004)*min(sunR/.0047,1.8)+.05*exp(-an*7.)*min(sunR/.0047,1.4));col+=mix(vec3(1.,.95,.88),vec3(1.,.40,.10),clamp((sunR/.00465-1.)*.0+eSw+(lc.r-lc.b)*.8,0.,1.))*gl*(1.-block);}
+if(eSw>0.){vec3 z=rd*2.6;float d1=fb(z+fb(z*2.+time*.05)*1.7-time*.03);col=mix(col,mix(vec3(.55,.05,.005),vec3(1.4,.62,.16),smoothstep(.25,.75,d1)),smoothstep(0.,1.,eSw));}
+col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);col=pow(clamp(col,0.,1.),vec3(1./2.2));
+O=vec4(col+(h1(vec3(gl_FragCoord.xy,fract(time)))-.5)*.012,1.);}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),AE=window.Astronomy,D=Math.PI/180,KM=149597870.7,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F=t=>[`${t} °C`,`${Math.round((t*1.8+32)/5)*5} °F`].join(' · ');
+// radius km, flattening, shader kind, gain, atmosphere scale height and color, facts
+const W=[
+{id:'bang',n:'In the Beginning',nav:'Big Bang',page:'begin.html',btn:'Begin',sub:'13.8 billion years ago',g:0},
+{id:'sun',n:'Sun',r:695700,kind:0,g:28,day:'25 days at the equator',temp:'5,500 °C · 10,000 °F',body:'You would vaporize long before you arrived'},
+{id:'mercury',n:'Mercury',r:2440.5,kind:1,gain:1.0,sat:.35,tone:[1.04,1,.95],g:.378,day:'176 Earth days',year:'88 days',temp:'−180 to 430 °C',moons:0,body:'You would pass out in about 15 seconds'},
+{id:'venus',n:'Venus',r:6051.8,kind:3,gain:1.05,atm:.006,beta:[1,.86,.6],g:.905,day:'117 Earth days',year:'225 days',temp:F(465),moons:0,body:'You would be crushed and burned almost at once'},
+{id:'earth',n:'Earth',r:6378.1,f:.00335,kind:2,gain:1.5,atm:.0042,beta:[.20,.46,1],g:1,day:'24 hours',year:'365.25 days',temp:'15 °C · 59 °F on average',moons:1,body:'You would be fine'},
+{id:'moon',n:'Moon',r:1737.4,kind:1,gain:.85,sat:.3,tone:[1.02,1,.96],g:.166,day:'29.5 Earth days',year:'27.3 days around Earth',temp:'−170 to 120 °C',body:'You would pass out in about 15 seconds'},
+{id:'mars',n:'Mars',r:3396.2,f:.00589,kind:1,gain:1.55,sat:.66,tone:[1,.90,.72],atm:.005,beta:[.42,.30,.22],g:.378,day:'24 hours 40 minutes',year:'687 days',temp:'−65 °C · −85 °F on average',moons:2,body:'You would pass out in about 15 seconds'},
+{id:'jupiter',n:'Jupiter',r:71492,f:.06487,kind:3,gain:1.25,atm:.0025,beta:[.5,.5,.55],g:2.4,day:'9 hours 56 minutes',year:'11.9 years',temp:'−110 °C · −165 °F at the clouds',moons:115,body:'You would sink until the pressure crushed you'},
+{id:'saturn',n:'Saturn',r:60268,f:.09796,kind:3,gain:1.05,rings:1,atm:.003,beta:[.55,.5,.4],g:.92,day:'10 hours 33 minutes',year:'29.4 years',temp:'−140 °C · −220 °F at the clouds',moons:293,body:'You would sink until the pressure crushed you'},
+{id:'uranus',n:'Uranus',r:25559,f:.0229,kind:3,gain:1.1,rings:2,atm:.005,beta:[.35,.6,.7],g:.89,day:'17 hours 14 minutes',year:'84 years',temp:'−195 °C · −320 °F at the clouds',moons:29,body:'You would sink until the pressure crushed you'},
+{id:'neptune',n:'Neptune',r:24764,f:.0171,kind:3,gain:1.6,sat:.22,tone:[1.55,2.0,2.2],atm:.005,beta:[.3,.5,.75],g:1.12,day:'16 hours',year:'165 years',temp:'−200 °C · −330 °F at the clouds',moons:16,body:'You would sink until the pressure crushed you'},
+{id:'lab',n:'Collide Worlds',nav:'Collide',page:'collide.html',btn:'Open the Lab',sub:'Real physics, your aim',g:0},
+{id:'hole',n:'Sagittarius A*',nav:'Sgr A*',page:'fall.html',btn:'Fall In',sub:'26,000 light-years away',g:0}];
+const HOLE=[['Mass','4.3 million Suns'],['Width of the horizon','25 million km'],['Distance','26,000 light-years'],['Time from the horizon to the center','28 seconds'],['Without a suit','You would not notice the horizon at all']];
+const TALK=/*TALK*/{"sun": [["This is the Sun, seen through a dark filter.", "In space it's actually white, not yellow.", "It holds more than ninety nine percent of the mass in the whole solar system, and every second it turns about four million tons of itself into light."], [0, 2.82, 4.94]], "mercury": [["Mercury has almost no air to hold its heat.", "Daytime reaches four hundred and thirty degrees Celsius, then the same spot drops to minus one eighty at night.", "One day here, from sunrise to sunrise, lasts two of its years."], [0, 2.71, 9.47]], "venus": [["Venus is the hottest planet, even though Mercury is closer to the Sun.", "Its thick air traps the heat, so the ground stays around four hundred and sixty five degrees, day and night.", "What you're looking at is the cloud tops, and they're made of sulfuric acid."], [0, 4.15, 10.59]], "earth": [["That's home.", "The line between day and night is where it really is right now.", "And the air is thinner than it looks. If Earth were an apple, the atmosphere would be about as thick as the skin."], [0, 0.66, 4.1]], "moon": [["The Moon is slowly leaving us, by almost four centimeters a year.", "From Earth we always see the same side, because it turns exactly once for every orbit.", "There's no wind here, so the astronauts' footprints could last for millions of years."], [0, 3.98, 9.13]], "mars": [["Mars is red because its dust is full of rusted iron.", "A long time ago it had rivers and lakes.", "It also has the tallest volcano we know of, Olympus Mons, about two and a half times the height of Everest."], [0, 3.5, 5.93]], "jupiter": [["Jupiter has no ground to land on. It's mostly hydrogen and helium.", "The Great Red Spot is a storm wider than Earth, and people have been watching it for more than a hundred and fifty years."], [0, 3.67]], "saturn": [["Saturn's rings are billions of pieces of ice, from tiny grains to chunks as big as a house.", "They're about two hundred and seventy thousand kilometers across, but in most places only around ten meters thick."], [0, 5.78]], "uranus": [["Uranus is tipped over on its side, so it rolls around the Sun like a ball.", "Each pole gets about forty two years of sunlight, then forty two years of darkness.", "Something huge probably hit it long ago."], [0, 4.47, 9.51]], "neptune": [["Neptune was found with math before anyone recognized it through a telescope.", "Its winds are the fastest in the solar system, around two thousand kilometers an hour.", "The famous deep blue photos were color enhanced. This paler blue is closer to what you'd really see."], [0, 4.45, 9.68]], "hole": [["This is Sagittarius A star, the black hole at the center of our galaxy.", "It's twenty six thousand light years away, so the light reaching us now left during the last ice age.", "When you're ready, you can fall in."], [0, 4.34, 10.16]]}/*END*/;
+const nice=k=>k>=1e9?(k/1e9).toFixed(2)+' billion km':k>=1e6?(k/1e6).toFixed(k<1e8?1:0)+' million km':Math.round(k).toLocaleString('en-US')+' km';
+const lt=au=>{const s=au*499.005;return s<90?s.toFixed(1)+' seconds':s<5400?(s/60).toFixed(1)+' minutes':(s/3600).toFixed(1)+' hours'};
+const len=v=>Math.hypot(...v),nrm=v=>{const l=len(v)||1;return v.map(x=>x/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),vec=v=>[v.x,v.y,v.z];
+const EP=[0,-Math.sin(23.4393*D),Math.cos(23.4393*D)],EX=[1,0,0],EY=crs(EP,EX);
+let tmOn=false,tmX=0,tmP=null,tmL=-1;
+let cur=W.findIndex(w=>w.id===location.hash.slice(1));const home=W.findIndex(w=>w.id==='earth'),boot=cur<0||W[cur].id==='bang';if(cur<0)cur=home;
+let sim=Date.now(),fast=false,yaw=0,pitch=.1,dist=6,want=6,vy=0,vp=0,tr=null,from=null,idle=0,busy=false,snd=true;
+const cap=n=>n[0].toUpperCase()+n.slice(1);
+function helio(id,t){return id==='sun'?[0,0,0]:id==='moon'?vec(AE.HelioVector('Earth',t)).map((x,i)=>x+vec(AE.GeoMoon(t))[i]):vec(AE.HelioVector(cap(id),t))}
+function frame(w){const t=AE.MakeTime(new Date(sim)),a=AE.RotationAxis(cap(w.id),t),ra=a.ra*15*D,s=((a.spin+(tmP?tmP.spin:0))%360)*D,P=nrm(vec(a.north)),N=[-Math.sin(ra),Math.cos(ra),0],Q=crs(P,N);
+const X=N.map((x,i)=>x*Math.cos(s)+Q[i]*Math.sin(s)),Y=crs(P,X),h=helio(w.id,t),au=len(h),out={B:[...X,...Y,...P],P,au,L:au?nrm(h.map(x=>-x)):[1,0,0],m:[],h,t};
+if(tmP&&tmP.up){const P2=nrm(mix(P,EP,tmP.up)),X2=nrm(X.map((x,i)=>x-dot(X,P2)*P2[i])),Y2=crs(P2,X2);out.B=[...X2,...Y2,...P2];out.P=P2;return out}
+const toB=v=>[dot(v,X),dot(v,Y),dot(v,P)],R=w.r/KM;
+if(w.id==='jupiter'){const j=AE.JupiterMoons(t);[['io','Io',1821.6,[.85,.75,.38]],['europa','Europa',1560.8,[.78,.72,.62]],['ganymede','Ganymede',2631.2,[.45,.41,.36]],['callisto','Callisto',2410.3,[.26,.23,.20]]].forEach(([k,n,r,c])=>out.m.push({n,p:toB(vec(j[k]).map(x=>x/R)),r:r/w.r,c}))}
+if(w.id==='earth')out.m.push({n:'Moon',p:toB(vec(AE.GeoMoon(t)).map(x=>x/R)),r:1737.4/w.r,c:[.17,.165,.16]});
+if(w.id==='moon')out.m.push({n:'Earth',p:toB(vec(AE.GeoMoon(t)).map(x=>-x/R)),r:6371/w.r,c:[.22,.36,.62]});
+return out}
+const cv=$('gl'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+let U={},T={},q=Math.min(devicePixelRatio||1,2),slow=0,last=0,wall=0,aniso;
+if(!gl){$('sub').textContent='Needs a browser with WebGL 2.'}
+else{
+const P=gl.createProgram();[[gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}'],[gl.FRAGMENT_SHADER,$('fs').textContent]].forEach(([t,s])=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(P,o)});gl.linkProgram(P);gl.useProgram(P);
+const n=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(P,i).name;U[a.replace('[0]','')]=gl.getUniformLocation(P,a)}
+gl.bindVertexArray(gl.createVertexArray());aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+['A','A2','sky','ringT','P1','P2','P3'].forEach((u,i)=>gl.uniform1i(U[u],i));
+}
+const img=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>(i.decode?i.decode():Promise.resolve()).then(()=>ok(i),()=>ok(i));i.onerror=no;i.src=s});
+async function tex(slot,src,wrap){const i=await img(src);const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+slot);if(T[slot])gl.deleteTexture(T[slot]);T[slot]=t;gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,src.endsWith('png')?gl.RGBA:gl.RGB,src.endsWith('png')?gl.RGBA:gl.RGB,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap||gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+const camDir=(y,p)=>{const a=Math.cos(p);return[0,1,2].map(i=>a*Math.cos(y)*EX[i]+a*Math.sin(y)*EY[i]+Math.sin(p)*EP[i])};
+const TH=.42;
+const fit=w=>{const a=Math.min(1,cv.clientWidth/cv.clientHeight);return(w.rings===1?1.95:w.rings?1.85:1)/(TH*Math.min(a*.80,.60))};
+// a flattering view: about two thirds lit, rings open
+function aim(w,f){let best=-9,y0=0,p0=.1;if(w.kind===0){return[0,.1]}for(let i=0;i<72;i++)for(const p of[-.32,-.15,.1,.3]){const y=i*5*D,d=camDir(y,p),ph=dot(d,f.L),op=Math.abs(dot(d,f.P));let s=-Math.abs(ph-.62)*3-Math.abs(p)*.25;if(w.rings===1)s-=Math.abs(op-.34)*3;
+const e=[dot(d,f.B.slice(0,3)),dot(d,f.B.slice(3,6))],lon=Math.atan2(e[1],e[0])/D;if(w.id==='jupiter')s-=.0;if(w.id==='earth')s+=-.15*(Math.abs(Math.abs(lon+20)-0)<200?0:1);if(s>best){best=s;y0=y;p0=p}}return[y0,p0]}
+let F0=null,TX={hole:1,bang:1,lab:1};
+async function load(w){if(w.page)return;const j=[tex(0,'map/'+w.id+'.jpg')];if(w.id==='earth')j.push(tex(1,'map/earth2.jpg'));if(w.rings===1)j.push(tex(3,'map/ring.png',gl.CLAMP_TO_EDGE));await Promise.all(j)}
+function draw(){if(!gl||W[cur].page&&!tr)return;const w=W[shown];const cw=Math.max(2,Math.round(cv.clientWidth*q)),ch=Math.max(2,Math.round(cv.clientHeight*q));if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+gl.viewport(0,0,cw,ch);const hole=!!w.page,f=hole?{B:[1,0,0,0,1,0,0,0,1],L:[0,0,-1],au:1e6,m:[]}:F0;
+let d=camDir(yaw,pitch);if(tr&&tr.dir)d=nrm(mix(tr.dir,d,tr.k));const fw=d.map(x=>-x);let rt=nrm(crs(fw,EP)),up=crs(rt,fw);const z=dist*(tr?tr.z:1)/(tmP?tmP.sz:1);cam={d,rt,up,z};
+gl.uniform2f(U.res,cw,ch);tmY+=((tmOn?1:0)-tmY)*.08;gl.uniform2f(U.off,0,OY());gl.uniformMatrix3fv(U.cam,false,[...rt,...up,...fw]);gl.uniformMatrix3fv(U.B,false,f.B);gl.uniform3fv(U.ro,d.map(x=>x*z));gl.uniform3fv(U.L,f.L);
+gl.uniform1f(U.tanH,TH);gl.uniform1f(U.flat_,w.f||0);gl.uniform1f(U.time,wall);gl.uniform1f(U.vis,hole?0:tr?tr.v:1);gl.uniform1f(U.sunR,.00465/(f.au||1));gl.uniform1f(U.atm,w.atm||0);gl.uniform1f(U.gain,w.gain||1);gl.uniform3fv(U.beta,w.beta||[0,0,0]);
+gl.uniform1f(U.stars,ex.stars);gl.uniform1f(U.sat,w.sat??1);gl.uniform3fv(U.tone,w.tone||[1,1,1]);gl.uniform1i(U.kind,w.kind||0);if(hole)gl.uniform1i(U.kind,1);gl.uniform1i(U.rings,w.rings||0);gl.uniform1i(U.nm,f.m.length);if(f.m.length){gl.uniform4fv(U.mo,f.m.flatMap(m=>[...m.p,m.r]));gl.uniform3fv(U.mc,f.m.flatMap(m=>m.c))}
+const e=!hole&&tmP||Z0,f3=(k,v)=>gl.uniform3fv(U[k],v),f1=(k,v)=>gl.uniform1f(U[k],v);f1('era',e.era);f1('eLava',e.lava);f1('eIce',e.ice);f1('eBare',e.bare);f1('eCloud',e.cloud);f1('eSea',e.sea);f1('eWet',e.wet);f1('eCr',e.cr);f1('eRing',e.ring<0?(w.id==='mars'?0:1):e.ring);f1('eSw',e.sw);f1('eNeb',e.neb);f1('eShell',e.shell);f1('eGran',e.gran);f1('eW3',e.w[4]);gl.uniform4fv(U.eW,e.w.slice(0,4));gl.uniform4fv(U.eHz,e.hz);f3('eA',e.A);f3('eB',e.B);f3('lc',e.lc);f3('eTint',e.tint);f3('eGlow',e.glow);
+if(e!==Z0){f1('sunR',.00465/(f.au||1)*e.sr);if(w.id==='mars'&&e.ring>0)gl.uniform1i(U.rings,3);f1('atm',w.atm||e.atm?(e.atm||w.atm)*(w.atm?1:e.era):0);f3('beta',e.beta||w.beta||[0,0,0])}
+gl.drawArrays(gl.TRIANGLES,0,3);tags(f);ref(e,z)}
+function ref(e,z){const R=e.R,el=$('ref');if(!tmOn||!R||tr||Math.abs(R-1)<.04){el.hidden=true;return}const H=cv.clientHeight,k=1/Math.sqrt(z*z-1)/TH*H/2,big=R>100,r=k*(big?215:1)/R,cy=H/2-OY()*H/2;el.hidden=false;el.style.width=el.style.height=2*r+'px';el.style.transform=`translate(${cv.clientWidth/2-r}px,${cy-r}px)`;el.firstChild.textContent=big?'Earth’s orbit today':'Size today'}
+let cam=null,tagEl=[],tmY=0;const OY=()=>cv.clientHeight>cv.clientWidth?.06+.13*tmY:.02+.10*tmY;
+function tags(f){const H=cv.clientHeight,Wd=cv.clientWidth,oy=OY();while(tagEl.length<f.m.length){const s=document.createElement('span');$('tags').append(s);tagEl.push(s)}
+tagEl.forEach((s,i)=>{const m=f.m[i];let ok=m&&!tr;if(ok){const p=[0,1,2].map(k=>m.p[0]*f.B[k]+m.p[1]*f.B[3+k]+m.p[2]*f.B[6+k]-cam.d[k]*cam.z),zc=-dot(p,cam.d);const x=dot(p,cam.rt)/zc/TH,y=dot(p,cam.up)/zc/TH+oy;const X=Wd/2+x*H/2,Y=H/2-y*H/2,px=m.r/zc/TH*H/2;const hid=dot(m.p,m.p)&&zc>cam.z&&Math.hypot(x,y-oy)<1/cam.z/TH;ok=zc>0&&!hid&&X>0&&X<Wd-40&&Y>90&&Y<H-190;if(ok){s.textContent=m.n;s.style.transform=`translate(${X+Math.max(5,px)+4}px,${Y-9}px)`}}s.style.display=ok?'':'none'})}
+let shown=cur,lastSub=0;
+function sub(){const w=W[cur];if(w.page){$('sub').textContent=w.sub;return}const t=AE.MakeTime(new Date(sim)),g=w.id==='earth'?null:helio(w.id,t).map((x,i)=>x-helio('earth',t)[i]);$('sub').textContent=g?nice(len(g)*KM)+' away':'You are here'}
+function tick(t){requestAnimationFrame(tick);if(document.hidden||$('hole')||$('map').classList.contains('on')&&!tr){last=0;return}
+const d=last?Math.min((t-last)/1000,.1):0;if(last&&t-last>40){if(++slow>14&&q>.8){q=Math.max(.8,q*.82);slow=0}}else slow=Math.max(0,slow-1);last=t;wall+=d;
+if(fast)sim+=d*1000*(W[shown].kind===0?86400:W[shown].id==='moon'||W[shown].id==='venus'||W[shown].id==='mercury'?86400*2:2400);else sim=Date.now();
+if(!pt.size){yaw+=vy*d;pitch+=vp*d;const k=Math.exp(-d*3.2);vy*=k;vp*=k;if(!calm&&Math.abs(vy)<.02)yaw+=d*.012}pitch=Math.max(-1.45,Math.min(1.45,pitch));dist+=(want-dist)*Math.min(1,d*9);
+if(tr){tr.t+=d;tr.step()}
+if(shown>=0&&!W[shown].page)F0=frame(W[shown]);draw();if(t-lastSub>1000){lastSub=t;sub()}}
+const ease=x=>1-Math.pow(1-x,3),eIn=x=>x*x*x,wait=ms=>new Promise(r=>setTimeout(r,ms));
+const anim=(ms,fn)=>new Promise(ok=>{tr.t=0;tr.step=()=>{const x=Math.min(1,tr.t*1000/ms);fn(x);if(x>=1){tr.step=()=>{};ok()}}});
+async function go(i,first){if(busy||i===cur&&!first)return;if(tmOn)timeOff();busy=true;cur=i;const w=W[i];unload();ui();hush();
+tr={v:first?0:1,z:1,k:1,t:0,step(){}};const old=cam&&cam.d;$('poster').classList.remove('on');
+if(!first){const a=anim(calm?1:480,x=>{tr.v=1-eIn(x);tr.z=1+7*eIn(x)});const l=setTimeout(()=>$('wait').hidden=false,900);await Promise.all([a,load(w)]).catch(()=>{});clearTimeout(l)}
+else await load(w).catch(()=>{});$('wait').hidden=true;
+shown=i;if(!w.page){F0=frame(w);[yaw,pitch]=aim(w,F0);dist=want=fit(w)}vy=vp=0;
+if(w.page){$('poster').style.backgroundImage=`url(map/${w.id}.jpg)`;$('poster').classList.add('on')}
+tr.dir=old;await anim(calm?1:1150,x=>{const e=ease(x);tr.v=Math.min(1,x*2.2);tr.z=1+6*(1-e);tr.k=e});tr=null;busy=false;if(w.page)preload();if(snd)talk()}
+function ui(){const w=W[cur];$('title').textContent=w.n;$('title').classList.toggle('long',w.n.length>9);cv.setAttribute('aria-label',w.n+' from space');sub();$('fall').hidden=!w.page;$('duo').hidden=!!w.page;if(w.page)$('fall').textContent=w.btn;$('bInfo').hidden=!!w.page&&w.id!=='hole';[...$('pick').children].forEach((b,k)=>b.setAttribute('aria-current',k===cur));center();try{history.replaceState(null,'','#'+w.id)}catch(e){}
+$('iName').textContent=w.n;facts();$('fast').closest('.list').hidden=!!w.page}
+const center=()=>{const p=$('pick'),b=p.children[cur];if(b)p.scrollLeft=b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2};
+function facts(){const w=W[cur];let R;if(w.page)R=HOLE;else{const h=len(helio(w.id,AE.MakeTime(new Date(sim))));R=[['Size',w.id==='earth'?'12,756 km across':w.r>6378?(w.r/6378.1).toFixed(w.r>63781?0:1)+' Earths across':Math.round(w.r/63.781)+'% as wide as Earth'],['If you weigh 150 lb on Earth',Math.round(150*w.g).toLocaleString('en-US')+' lb'],[w.kind===0?'Spins once in':'Day',w.day]];if(w.year)R.push([w.id==='moon'?'Orbit':'Year',w.year]);R.push([w.kind===0?'Surface':'Temperature',w.temp]);if(h)R.push(['Sunlight takes',lt(h)]);if(w.moons!==undefined)R.push(['Moons',String(w.moons||'None')]);R.push(['Without a suit',w.body])}
+$('facts').innerHTML=R.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}
+const ERA=/*ERA*/{"sun":[{"t":-4600,"n":"A Cloud Falls In","ev":"Leading theory","tx":["The Sun starts as a cold cloud of gas and dust, falling in on itself.","The middle gets hotter and hotter, until hydrogen begins to fuse."],"of":[0,4.46],"p":{"tint":[0.75,0.42,0.28],"gran":0.6,"neb":1,"sz":0.55}},{"t":-4500,"n":"The Faint Young Sun","ev":"Leading theory","tx":["The young Sun is about thirty percent dimmer than today.","But it spins fast, and it throws off huge flares."],"of":[0,3.3],"p":{"tint":[0.86,0.76,0.66],"gran":0.12,"R":0.9}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":5400,"n":"Out of Fuel","ev":"Leading theory","tx":["The hydrogen in its core runs out.","The core shrinks and heats up, and that pushes the outside outward."],"of":[0,1.96],"p":{"tint":[1.05,0.8,0.62],"gran":0.45,"R":2.3,"sz":1.1}},{"t":7590,"n":"Red Giant","ev":"Leading theory","tx":["Now it's about two hundred and fifty times wider than today.","That's big enough to reach past where Earth orbits now."],"of":[0,3.31],"p":{"tint":[0.95,0.4,0.22],"gran":1,"R":256,"sz":1.25}},{"t":8000,"n":"White Dwarf","ev":"Leading theory","tx":["The outer layers drift off into space.","What's left is a white dwarf, half the Sun's mass packed into something the size of Earth."],"of":[0,2.14],"p":{"tint":[1.3,2.6,14],"gran":0,"shell":1,"sz":0.075}}],"mercury":[{"t":-4500,"n":"A Bigger Planet","ev":"Debated","tx":["Mercury may have started out much bigger.","One idea is that a giant crash stripped away most of its rock, and left the iron core."],"of":[0,2.18],"p":{"w":[1,0,0,0,0],"A":[0.05,0.045,0.045],"B":[0.16,0.14,0.125],"lava":0.62,"cr":0.4,"R":1.35}},{"t":-3900,"n":"Under Fire","ev":"Measured","tx":["Leftover rocks are still raining down on every world.","Mercury has no wind or rain to erase the scars, so it still has them."],"of":[0,3.21],"p":{"w":[0.35,0.65,0,0,0],"A":[0.05,0.05,0.05],"B":[0.24,0.22,0.2],"cr":1,"lava":0.16}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Swallowed","ev":"Leading theory","tx":["The Sun swells up as a red giant, and Mercury is the first to go."],"of":[0],"p":{"sw":1}}],"venus":[{"t":-4500,"n":"Ocean of Magma","ev":"Leading theory","tx":["Like Earth, Venus is born molten."],"of":[0],"p":{"w":[1,0,0,0,0],"A":[0.05,0.04,0.035],"B":[0.15,0.1,0.07],"lava":1}},{"t":-3000,"n":"An Ocean, Maybe","ev":"Debated","tx":["Some climate models give Venus an ocean, and mild weather, for billions of years.","A study from twenty twenty four says no. It finds the inside of Venus is too dry for that ever to have happened."],"of":[0,5.18],"p":{"w":[1,0,0,0,0],"A":[0.1,0.085,0.05],"B":[0.3,0.24,0.15],"sea":0.54,"wet":1,"cloud":0.62,"beta":[0.2,0.46,1],"atm":0.0045}},{"t":-500,"n":"Paved by Volcanoes","ev":"Measured","tx":["There are surprisingly few craters on Venus.","So most of what's on the surface now is young, and volcanoes covered up whatever came before."],"of":[0,2.49],"p":{"w":[1,0,0,0,0],"A":[0.07,0.035,0.02],"B":[0.3,0.16,0.075],"lava":0.13,"cloud":0.1}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Swallowed","ev":"Leading theory","tx":["The red giant Sun reaches Venus and takes it too."],"of":[0],"p":{"sw":1}}],"earth":[{"t":-4500,"n":"Ocean of Magma","ev":"Leading theory","tx":["This is just after the crash that made the Moon.","The whole surface is melted rock."],"of":[0,2.46],"p":{"w":[1,0,0,0,0],"A":[0.035,0.03,0.03],"B":[0.13,0.1,0.085],"lava":1,"beta":[1,0.5,0.25],"atm":0.006}},{"t":-4000,"n":"Water World","ev":"Leading theory","tx":["Water covers almost everything now, with only a few bits of land.","There's no oxygen to breathe. The sky might have been a hazy orange."],"of":[0,3.94],"p":{"w":[1,0,0,0,0],"A":[0.05,0.045,0.045],"B":[0.15,0.12,0.1],"sea":0.7,"wet":1,"cloud":0.5,"hz":[0.8,0.38,0.12,0.22],"beta":[1,0.62,0.34],"atm":0.006}},{"t":-2400,"n":"First Oxygen","ev":"Measured","tx":["Tiny living things in the sea have been letting out oxygen.","Now it builds up in the air for the first time. We can see it in the rocks."],"of":[0,3.37],"p":{"w":[1,0,0,0,0],"A":[0.09,0.055,0.035],"B":[0.24,0.15,0.09],"sea":0.6,"wet":1,"cloud":0.45,"ice":0.93,"beta":[0.28,0.46,0.8],"atm":0.0045}},{"t":-700,"n":"Snowball Earth","ev":"Leading theory","tx":["Ice reaches all the way to the tropics.","Volcanoes probably ended it, by slowly filling the air with carbon dioxide."],"of":[0,2.48],"p":{"w":[0,0,1,0,0],"bare":1,"wet":1,"cloud":0.2,"ice":0.13,"face":165}},{"t":-250,"n":"Pangaea","ev":"Measured","tx":["All the big continents are joined together.","This map is a real reconstruction. Scientists read the magnetism locked in old rocks to work out where the land used to be."],"of":[0,2.35],"p":{"w":[0,0,0,1,0],"bare":0.32,"wet":1,"cloud":0.42,"ice":0.965,"face":22}},{"t":-100,"n":"Age of Dinosaurs","ev":"Measured","tx":["The Atlantic is opening up, and dinosaurs are everywhere.","India is still an island, on its way north to crash into Asia."],"of":[0,3.52],"p":{"w":[0,0,0,0,1],"bare":0.05,"wet":1,"cloud":0.45,"face":8}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":1000,"n":"Oceans Leaving","ev":"Leading theory","tx":["The Sun is about ten percent brighter, and that's enough.","The oceans start turning to vapor and leaking away into space."],"of":[0,3.16],"p":{"w":[0,1,0,0,0],"bare":1,"wet":0.45,"cloud":0.3,"hz":[0.8,0.7,0.55,0.12],"beta":[0.55,0.6,0.75],"atm":0.006,"lc":[1.08,1.05,1],"face":15}},{"t":7590,"n":"Swallowed, Probably","ev":"Debated","tx":["The Sun is now a red giant, right on top of Earth's orbit.","Most calculations say Earth gets swallowed. A few say it slips away."],"of":[0,3.56],"p":{"sw":1}}],"moon":[{"t":-4500,"n":"Ocean of Magma","ev":"Leading theory","tx":["The Moon starts out molten, and much closer to us.","Light rock floats to the top and cools into the pale crust we see today."],"of":[0,2.98],"p":{"w":[1,0,0,0,0],"A":[0.05,0.045,0.045],"B":[0.22,0.2,0.19],"lava":0.85}},{"t":-3900,"n":"Under Fire","ev":"Measured","tx":["Huge rocks blast out basins hundreds of kilometers wide."],"of":[0],"p":{"w":[1,0,0,0,0],"A":[0.15,0.145,0.14],"B":[0.3,0.29,0.275],"cr":1.1,"lava":0.07}},{"t":-3500,"n":"Seas of Lava","ev":"Measured","tx":["Dark lava wells up and fills those basins.","People once took them for seas. Astronauts brought pieces of that lava home, so we know how old it is."],"of":[0,2.64],"p":{"w":[0.1,0.9,0,0,0],"A":[0.05,0.05,0.05],"B":[0.2,0.2,0.2],"cr":0.35,"lava":0.22}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Lost with Earth","ev":"Leading theory","tx":["If the red giant Sun takes Earth, the Moon goes with it."],"of":[0],"p":{"sw":1}}],"mars":[{"t":-4500,"n":"Born Fast","ev":"Leading theory","tx":["Mars finishes growing within a few million years, much faster than Earth."],"of":[0],"p":{"w":[1,0,0,0,0],"A":[0.05,0.03,0.025],"B":[0.17,0.09,0.06],"lava":0.8,"beta":[0.9,0.5,0.3],"atm":0.006}},{"t":-3700,"n":"An Ocean, Maybe","ev":"Debated","tx":["Rivers and lakes on Mars are certain. We can still see where they ran.","A whole ocean in the north is debated, but in twenty twenty five, radar from a rover found what looks like a buried beach."],"of":[0,4.24],"p":{"w":[0,1,0,0,0],"wet":1,"cloud":0.4,"beta":[0.32,0.44,0.72],"atm":0.005,"ice":0.95}},{"t":-3000,"n":"Drying Out","ev":"Measured","tx":["Mars has lost its global magnetic field, so the Sun's wind strips the air away.","Without thick air, the water freezes or escapes."],"of":[0,5.2],"p":{"w":[0,1,0,0,0],"wet":0.45,"cloud":0.16,"ice":0.8,"beta":[0.42,0.36,0.36],"atm":0.005}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":40,"n":"A Ring for Mars","ev":"Leading theory","tx":["Its moon Phobos is slowly spiraling in.","In about forty million years it could break apart and give Mars a ring."],"of":[0,2.62],"p":{"ring":1,"sz":0.7}},{"t":7590,"n":"One Last Thaw","ev":"Leading theory","tx":["Mars probably survives the red giant.","For a while it's far too hot, under an enormous red Sun."],"of":[0,2.43],"p":{"w":[0,1,0,0,0],"cloud":0.12,"lc":[1.9,0.72,0.34],"beta":[0.7,0.3,0.15],"atm":0.006,"sr":60}}],"jupiter":[{"t":-4563,"n":"Twice as Big","ev":"Leading theory","tx":["Jupiter was probably the first planet.","A few million years in, it may have been twice as wide as it is now, and glowing with its own heat."],"of":[0,2.23],"p":{"w":[0,1,0,0,0],"glow":[0.95,0.2,0.035],"lc":[0.7,0.62,0.55],"R":2}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Warm Jupiter","ev":"Leading theory","tx":["The red giant Sun shines thousands of times brighter.","Jupiter's icy clouds boil away."],"of":[0,3.55],"p":{"w":[0,1,0,0,0],"lc":[2.2,0.95,0.45],"cloud":0.5,"sr":100}}],"saturn":[{"t":-4500,"n":"No Rings Yet","ev":"Debated","tx":["Nobody knows if young Saturn had rings.","Some scientists say they're almost as old as the planet. Others say they're younger than the first dinosaurs."],"of":[0,2.57],"p":{"w":[0,1,0,0,0],"glow":[0.3,0.07,0.015],"ring":0,"lc":[0.8,0.76,0.7]}},{"t":-100,"n":"A Moon Breaks Up","ev":"Debated","tx":["In the young rings idea, an icy moon wanders too close, and Saturn's gravity tears it apart."],"of":[0],"p":{"ring":0.38}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":300,"n":"Rings Gone","ev":"Leading theory","tx":["The rings are raining down onto Saturn right now.","At that rate they'll be gone within about three hundred million years."],"of":[0,2.6],"p":{"ring":0}},{"t":7590,"n":"Under a Red Sun","ev":"Leading theory","tx":["Saturn makes it through.","Its icy moon Titan might even get warm enough for liquid water, for a while."],"of":[0,1.4],"p":{"w":[0,1,0,0,0],"lc":[2.0,0.86,0.42],"sr":100,"ring":0}}],"uranus":[{"t":-4500,"n":"Standing Up","ev":"Leading theory","tx":["Uranus probably started out spinning upright, like most of the planets."],"of":[0],"p":{"up":1,"ring":0}},{"t":-4000,"n":"Knocked Over","ev":"Leading theory","tx":["Then something at least twice as heavy as Earth likely hit it.","It has been spinning on its side ever since."],"of":[0,3.14],"p":{"w":[0,1,0,0,0],"glow":[0.5,0.13,0.03],"up":0.25,"ring":0.6,"lava":0.05}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Under a Red Sun","ev":"Leading theory","tx":["Out here, the red giant Sun only brings a thaw."],"of":[0],"p":{"w":[0,1,0,0,0],"lc":[1.8,0.82,0.44],"sr":120}}],"neptune":[{"t":-4500,"n":"Closer In","ev":"Leading theory","tx":["Neptune was probably born much closer to the Sun.","In some models it was even closer than Uranus."],"of":[0,3.0],"p":{"w":[0,1,0,0,0],"lc":[1.35,1.35,1.35],"sr":2.2,"glow":[0.012,0.006,0.004]}},{"t":-3900,"n":"Flung Outward","ev":"Leading theory","tx":["The giant planets tug on each other, and Neptune is pushed out.","It scatters icy worlds as it goes. Pluto's odd orbit is one of the clues."],"of":[0,3.6],"p":{"w":[0,1,0,0,0],"lc":[1.1,1.1,1.1],"sr":1.5}},{"t":0,"n":"Today","ev":"Measured","tx":[],"of":[0],"p":null},{"t":7590,"n":"Under a Red Sun","ev":"Leading theory","tx":["The Sun swells and fades, and Neptune just keeps going, a little farther out."],"of":[0],"p":{"w":[0,1,0,0,0],"lc":[1.7,0.8,0.45],"sr":120}}]}/*END*/;
+// guide
+let au=null,tt=0,opening=false;const player=new Audio();player.preload='auto';
+function hush(){player.pause();clearInterval(tt);$('cap').textContent=''}
+function talk(){const id=W[cur].id,k=TALK[id];if(k)say(k[0],k[1],'voice/w-'+id+'.mp3')}
+// captions follow the voice; with the sound off they step through at reading speed
+function say(tx,of,src,mute){clearInterval(tt);let last=-1;const t0=performance.now();let step=null;if(mute){step=[0];tx.forEach((s,i)=>step.push(step[i]+1.2+s.length*.055))}else{player.muted=false;player.src=src;player.play().catch(()=>{})}
+tt=setInterval(()=>{const t=mute?(performance.now()-t0)/1000:player.currentTime,o=mute?step:of;if(mute&&t>step[tx.length]){clearInterval(tt);$('cap').textContent='';return}let i=0;while(i+1<tx.length&&o[i+1]-.05<=t)i++;if(i!==last){last=i;$('cap').textContent=tx[i]}},120)}
+player.onended=()=>{clearInterval(tt);setTimeout(()=>{if(player.ended)$('cap').textContent=''},900)};
+addEventListener('pointerup',()=>{if(player.src)return;player.muted=true;player.src='voice/w-'+W[cur].id+'.mp3';player.play().then(()=>{if(player.muted){player.pause();player.muted=false}}).catch(()=>{player.muted=false})},{once:true,capture:true});
+$('bSound').onclick=()=>{if(snd&&player.paused&&!$('cap').textContent){talk();return}snd=!snd;$('bSound').setAttribute('aria-pressed',snd);try{navigator.audioSession.type='playback'}catch(e){}snd?talk():hush()};
+// time machine
+const Z0={era:0,lava:0,ice:1.4,bare:0,cloud:0,sea:0,wet:0,cr:0,ring:-1,sw:0,neb:0,shell:0,gran:0,w:[0,0,0,0,0],hz:[0,0,0,0],A:[0,0,0],B:[0,0,0],lc:[1,1,1],tint:[1,1,1],glow:[0,0,0],sr:1,sz:1,R:1,up:0,spin:0};let tmLon=0;
+const full=(p,w)=>{const z={...Z0,atm:w.atm||0,beta:w.beta||[.3,.4,.6],ring:w.id==='mars'?0:1};return p?{...z,era:p.w?1:0,...p}:z};
+function lookAt(x){const w=W[cur],E=ERA[w.id],i=Math.min(E.length-2,Math.floor(x)),k=x-i,g=k*k*(3-2*k);let a=full(E[i].p,w),b=full(E[i+1].p,w);
+const keep=['lava','ice','bare','cloud','sea','wet','cr','w','hz','A','B'];const fill=(p,o)=>{if(!p.era)keep.forEach(q=>p[q]=o[q])};if(!a.era)fill(a,b);else if(!b.era)fill(b,a);
+if(a.sea!==b.sea){if(!a.w[0])a.sea=b.sea;else if(!b.w[0])b.sea=a.sea}
+const o={};for(const q in a)o[q]=q==='face'?0:Array.isArray(a[q])?mix(a[q],b[q],g):q==='R'||q==='sz'||q==='sr'?Math.exp(Math.log(a[q])*(1-g)+Math.log(b[q])*g):a[q]+(b[q]-a[q])*g;const sp=p=>p.face===undefined?0:((tmLon-p.face)%360+540)%360-180;if(a.face===undefined&&a.era&&b.face!==undefined&&!E[i].p.w[1])a.face=b.face;o.spin=sp(a)+(sp(b)-sp(a))*g;return o}
+const when=m=>{const a=Math.abs(m);if(a<.5)return'Today';const v=a>=1000?(a/1000).toFixed(a%1000<50&&a<4550?0:1).replace(/\.0$/,'')+' billion':Math.round(a>=100?a/10:a)*(a>=100?10:1)+' million';return v+' years '+(m<0?'ago':'from now')};
+function tmDraw(){const E=ERA[W[cur].id],i=Math.min(E.length-2,Math.floor(tmX)),k=tmX-i,m=E[i].t+(E[i+1].t-E[i].t)*k,n=Math.round(tmX);tmP=lookAt(tmX);$('tmT').children[0].textContent=E[n].n;$('tmT').children[1].textContent=when(m)+(Math.abs(tmX-n)<.02&&E[n].t?' · '+E[n].ev:'');$('tmS').value=tmX;$('tmS').setAttribute('aria-valuetext',when(m)+', '+E[n].n)}
+let tmA=0;function tmTo(x,ms){cancelAnimationFrame(tmA);const a=tmX,t0=performance.now();const st=t=>{const k=Math.max(0,Math.min(1,(t-t0)/ms)),g=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;tmX=a+(x-a)*g;tmDraw();if(k<1)tmA=requestAnimationFrame(st);else tmSay()};tmA=requestAnimationFrame(st)}
+function tmSay(){const id=W[cur].id,k=Math.round(tmX),e=ERA[id][k];if(k===tmL)return;tmL=k;hush();if(e.tx.length)say(e.tx,e.of,'voice/t-'+id+'-'+k+'.mp3',!snd)}
+async function timeOn(){if(busy||tmOn)return;const w=W[cur],E=ERA[w.id];hush();if(w.id==='earth'&&!T[4]){$('wait').hidden=false;await Promise.all([tex(4,'map/e700.jpg'),tex(5,'map/e250.jpg'),tex(6,'map/e100.jpg')]).catch(()=>{});$('wait').hidden=true}
+{const d=camDir(yaw,pitch);tmLon=Math.atan2(dot(d,F0.B.slice(3,6)),dot(d,F0.B.slice(0,3)))/D+25}
+tmOn=true;document.body.classList.add('time');$('tm').hidden=false;$('tmS').max=E.length-1;$('dots').innerHTML=E.map((_,i)=>`<i style="left:${i/(E.length-1)*100}%"></i>`).join('');tmX=E.findIndex(e=>!e.t);tmL=-1;want=fit(w)*1.04;tmDraw();tmTo(0,calm?1:2600)}
+function timeOff(){cancelAnimationFrame(tmA);tmOn=false;tmP=null;document.body.classList.remove('time');$('tm').hidden=true;$('ref').hidden=true;hush();center()}
+$('bTime').onclick=timeOn;$('tmX').onclick=()=>{const k=ERA[W[cur].id].findIndex(e=>!e.t);hush();cancelAnimationFrame(tmA);const a=tmX,t0=performance.now();const st=t=>{const x=Math.max(0,Math.min(1,(t-t0)/(calm?1:700)));tmX=a+(k-a)*x;tmDraw();x<1?tmA=requestAnimationFrame(st):timeOff()};tmA=requestAnimationFrame(st)};
+$('tmS').oninput=e=>{cancelAnimationFrame(tmA);tmX=+e.target.value;tmDraw()};$('tmS').onchange=()=>{const k=Math.round(tmX);if(k!==tmL)hush();tmTo(k,calm?1:260)};$('tmS').onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();tmTo(Math.max(0,Math.min(ERA[W[cur].id].length-1,Math.round(tmX)+d)),calm?1:600)}};
+// picker
+$('pick').innerHTML=W.map((w,i)=>`<button data-i="${i}"><i style="background-image:url(map/t-${w.id}.png)"></i>${w.nav||w.n}</button>`).join('');
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+// sheet
+const sheet=on=>{document.body.classList.toggle('open',on);$('info').classList.toggle('up',on);if(on){facts();$('info').querySelector('.x').focus({preventScroll:true})}};
+$('bInfo').onclick=()=>sheet(true);$('dim').onclick=()=>sheet(false);$('info').querySelector('.x').onclick=()=>{sheet(false);$('bInfo').focus()};$('fast').onchange=e=>{fast=e.target.checked};
+{let y0=null;const s=$('info');s.addEventListener('pointerdown',e=>{if(s.scrollTop<=0&&e.clientY-s.getBoundingClientRect().top<56)y0=e.clientY});s.addEventListener('pointermove',e=>{if(y0!==null)s.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});const up=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;s.style.transform='';if(d>90)sheet(false)};s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up)}
+// live map, seen from above the Sun's north side; distances compressed
+function map(){const s=$('map').querySelector('svg'),w=s.clientWidth,h=s.clientHeight,R=Math.min(w*.5-34,(h-230)/2),cx=w/2,cy=h/2+34,sc=a=>R*(.17+.83*Math.log(a/.387)/Math.log(30.07/.387)),t=AE.MakeTime(new Date());let o='';const used=[];
+const AX=[0,.387,.723,1,0,1.524,5.203,9.54,19.19,30.07];
+W.forEach((p,i)=>{if(AX[i])o+=`<circle cx="${cx}" cy="${cy}" r="${sc(AX[i]).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.16)"/>`});
+for(const pass of[0,1])W.forEach((p,i)=>{if(p.id==='moon'||p.page)return;const v=helio(p.id,t),x=dot(v,EX),y=dot(v,EY),a=Math.hypot(x,y),r=a?sc(a):0,g=a?Math.atan2(y,x):0,X=cx+r*Math.cos(g),Y=cy-r*Math.sin(g),z=p.id==='sun'?38:p.id==='saturn'?48:p.r>20000?34:20;if(!pass){used.push([X,Y,z*.8]);return}
+o+=`<g class="b" data-i="${i}" tabindex="0" role="button" aria-label="${p.n}"><circle cx="${X}" cy="${Y}" r="22" fill="transparent"/><image href="map/t-${p.id}.png" x="${X-z/2}" y="${Y-z/2}" width="${z}" height="${z}"/>${p.id==='sun'?'':(()=>{const tw=p.n.length*7.2,c=[[X,Y+z/2+13],[X,Y-z/2-4],[X+z/2+tw/2+4,Y+4],[X-z/2-tw/2-4,Y+4]],ov=([a,b])=>used.reduce((n,q)=>n+(Math.abs(q[0]-a)<(q[2]+tw)/2+2&&Math.abs(q[1]-b)<14),0)+(a+tw/2>w-4||a-tw/2<4?1:0),k=c.reduce((m,v)=>ov(v)<ov(m)?v:m,c[0]);used.push([k[0],k[1],tw]);return`<text x="${k[0]}" y="${k[1]}">${p.n}</text>`})()}</g>`});
+const g=266.8*D,X=cx+(R+4)*Math.cos(g),Y=Math.min(h-54,cy-(R+44)*Math.sin(g));o+=`<g class="b" data-i="${W.length-1}" tabindex="0" role="button" aria-label="Sagittarius A star"><circle cx="${X}" cy="${Y-14}" r="26" fill="transparent"/><image href="map/t-hole.png" x="${X-17}" y="${Y-34}" width="34" height="34"/><text x="${X}" y="${Y+16}">Sagittarius A*, 26,000 light-years this way</text></g>`;
+s.innerHTML=o;$('mapSub').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}
+const mapOff=()=>$('map').classList.remove('on');
+$('bMap').onclick=()=>{map();$('map').classList.add('on');$('mapX').focus()};$('mapX').onclick=mapOff;
+const pickMap=e=>{const b=e.target.closest('.b');if(b){mapOff();go(+b.dataset.i)}};$('map').querySelector('svg').onclick=pickMap;$('map').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')pickMap(e);if(e.key==='Escape')mapOff()};
+// the fall
+let ready=null;
+function preload(){if($('hole'))return;const f=document.createElement('iframe');f.id='hole';f.title=W[cur].n;f.allow='autoplay';f.tabIndex=-1;f.src=W[cur].page;ready=new Promise(ok=>f.onload=ok);document.body.append(f)}
+const unload=()=>{const f=$('hole');if(f)f.remove()};
+$('bDown').onclick=()=>{if(busy)return;hush();unload();const f=document.createElement('iframe');f.id='hole';f.title='Drop into '+W[cur].n;f.allow='autoplay';f.src='drop.html#'+W[cur].id;$('wait').hidden=false;f.onload=()=>{$('wait').hidden=true;f.classList.add('on');f.focus()};document.body.append(f)};
+$('fall').onclick=async()=>{hush();preload();const f=$('hole');const w=W[cur],api=()=>w.id==='bang'?f.contentWindow.film:f.contentWindow.dive,begin=()=>{if(w.id!=='lab')try{api().begin(true)}catch(e){}};let started=w.id==='lab';try{started=started||!!api().begin}catch(e){}
+if(started)begin();else{$('wait').hidden=false;await ready;$('wait').hidden=true;begin()}f.classList.add('on');f.focus()};
+addEventListener('message',e=>{const f=$('hole');if(f&&e.source===f.contentWindow&&(e.data==='close'||e.data==='home')){f.classList.remove('on');setTimeout(()=>{unload();if(opening){opening=false;go(home,true);return}if(e.data==='home')go(home);else if(W[cur].page)preload()},500)}});
+// hands
+const pt=new Map();let lx=0;const spd=()=>.0052*Math.min(1,Math.max(.12,(dist-1)/4));
+cv.onpointerdown=e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);vy=vp=0;lx=performance.now()};
+cv.onpointermove=e=>{const a=pt.get(e.pointerId);if(!a)return;if(pt.size===2){const o=[...pt].find(x=>x[0]!==e.pointerId)[1],b0=Math.hypot(a[0]-o[0],a[1]-o[1]),b1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);zoom(b0/b1)}
+else{const dx=e.clientX-a[0],dy=e.clientY-a[1],n=performance.now(),dt=Math.max(8,n-lx)/1000,s=spd();lx=n;yaw-=dx*s;pitch+=dy*s;vy=vy*.6-dx*s/dt*.4;vp=vp*.6+dy*s/dt*.4}pt.set(e.pointerId,[e.clientX,e.clientY])};
+cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);if(performance.now()-lx>90)vy=vp=0};
+const zoom=k=>{const w=W[cur];want=Math.max(1.5,Math.min(w.id==='jupiter'?90:w.id==='earth'?160:w.id==='moon'?500:40,1+(want-1)*k))};
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0015))};cv.ondblclick=()=>{want=want<fit(W[cur])*.7?fit(W[cur]):1+(fit(W[cur])-1)*.35};
+addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false);if($('hole')||tmOn||document.body.classList.contains('open')||$('map').classList.contains('on'))return;const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k&&W[cur+k])go(cur+k)});
+addEventListener('resize',()=>{if(!W[cur].page)want=fit(W[cur]);center();if($('map').classList.contains('on'))map()});
+window.ex={time:x=>{tmX=x;tmL=Math.round(x);tmOn||timeOn();cancelAnimationFrame(tmA);tmX=x;tmDraw()},stars:1,go,set:(y,p,z)=>{if(y!==null)yaw=y;if(p!==null)pitch=p;dist=want=z||dist},get busy(){return busy},hide(){document.querySelectorAll('header,footer,#tags').forEach(x=>x.style.display='none')},at:t=>{}};
+if(gl){tex(2,'map/sky.jpg').catch(()=>{});if(boot){opening=true;cur=0;preload();$('hole').classList.add('on');cur=home;ui()}else go(cur,true);requestAnimationFrame(tick)}
+}
+</script></body></html>
