@@ -46,4 +46,5 @@ Scenes are labelled as measured, simulated, leading theory, debated or illustrat
 - Past continents: Matthews et al. 2016 and PALEOMAP plate models, CC BY
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT
 - Voices: Kokoro text to speech
-- Built with Claude
+
+
